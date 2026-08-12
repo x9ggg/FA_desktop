@@ -1,0 +1,29 @@
+# Serial CI gate: build → test → offline selftest.
+# Must stay single-job / no matrix: concurrent SwiftPM builds share .build and
+# can drop DerivedSources/resource_bundle_accessor.swift ("missing inputs").
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-test-selftest:
+    name: Build, Test, Selftest
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test
+
+      # Selftest guards the nine silent-wrongness invariants; they are not in XCTest.
+      - name: Offline selftest
+        run: swift run FinanceAgent --selftest
