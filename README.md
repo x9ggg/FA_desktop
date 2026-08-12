@@ -2,6 +2,8 @@
 
 面向主观交易者的 **价格行为（Price Action）AI 辅助决策工具**。从已确认的行情数据提供方读取 K 线，把结构化数值表与程序预计算的几何特征送入大模型做**两阶段分析**（市场诊断 → 交易决策），在图表上叠加入场／止损／止盈参考位，并支持分析后自由追问。
 
+English summary for international passers-by: [`README.en.md`](README.en.md).
+
 ## 免责声明
 
 - **不连接券商、不执行下单**：只输出分析结论与参考价位，决策与后果由你自己承担。
@@ -63,8 +65,7 @@ open dist/FinanceAgent.app
 
 1. **演示模式**（内置 fixture + 可回放自己的记录；需样本积累）
 2. **社区文书**（CONTRIBUTING、SECURITY、issue template）
-3. **英文 README 摘要**（国际路过者）
-4. **TradingView 登录换 token**（当前匿名访问；限流时调大刷新间隔或使用代理）
+3. **TradingView 登录换 token**（当前匿名访问；限流时调大刷新间隔或使用代理）
 
 已砍且不会做回：增量分析、经验库注入 prompt、决策树路径动画、第三方推送渠道（已改为本地通知）。
 
