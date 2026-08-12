@@ -144,13 +144,17 @@ swift build  →  swift test  →  swift run FinanceAgent --selftest
 
 ### 阶段 1 · 换 GPL-3.0
 
-此前强 copyleft（含网络服务传染条款）对纯本地桌面 app 基本失效,却要付出强传染性劝退贡献者的代价。趁仓库只有 1 个 commit、0 个外部贡献者时更换为 GPL-3.0——有了贡献者之后需要每人同意。
+> **本段刻意保留 “AGPL-3.0” 字样,请勿清理。** 这是决策记录,必须能指名换掉的是什么;
+> 若把它抹成“此前的许可证”,未来读者无法还原这个决定。清除 AGPL 声明的要求只针对
+> **许可证文件与用户可见文档**,不适用于历史记录。
 
-三处引用:
+原先的 AGPL-3.0 其核心是网络服务条款(第 13 节),对一个纯本地 macOS 桌面应用基本失效——没有人会“通过网络提供”它。也就是说付出了强传染性劝退贡献者的代价,却拿不到它的好处。趁仓库只有 1 个 commit、0 个外部贡献者时更换为 GPL-3.0:有了贡献者之后,更换许可证需要每一位贡献者同意。
+
+三处引用(已完成):
 
 - `LICENSE`
-- `README.md:400`
-- `Scripts/build_app.sh:40`(`NSHumanReadableCopyright`)
+- `README.md` 的许可证声明
+- `Scripts/build_app.sh` 的 `NSHumanReadableCopyright`
 
 ### 阶段 2–3 · 演示模式
 
