@@ -133,6 +133,62 @@ struct MarketProviderPreferenceOrder: Codable, Equatable, Sendable {
     }
 }
 
+// MARK: - Runtime provider enablement (open-source defaults)
+
+/// Which Market Data Providers are usable at runtime.
+/// Runtime defaults only — not a compile-time flag (PHASE2 §数据源默认值 / Issue #5).
+/// Full adapter code stays in the binary; disabled sources remain in the catalog for explicit opt-in.
+struct MarketProviderEnablement: Codable, Equatable, Sendable {
+    /// Portfolio provider ids that the user has enabled (stable order for JSON).
+    var enabledIDs: [String]
+
+    /// Fresh install: only Official trust-tier providers (currently Binance).
+    static var freshInstallDefaults: MarketProviderEnablement {
+        MarketProviderEnablement(
+            enabledIDs: InitialProviderPortfolio.all
+                .filter { $0.trustTier == .official }
+                .map(\.id)
+        )
+    }
+
+    /// Legacy / upgrade path when `market_providers_enabled` is absent from settings.json:
+    /// keep every portfolio source available so existing bindings are not silently restricted.
+    static var allPortfolioEnabled: MarketProviderEnablement {
+        MarketProviderEnablement(enabledIDs: InitialProviderPortfolio.all.map(\.id))
+    }
+
+    init(enabledIDs: [String]) {
+        var seen = Set<String>()
+        self.enabledIDs = enabledIDs.filter { seen.insert($0).inserted }
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let ids = (try? c.decode([String].self, forKey: .enabledIDs)) ?? []
+        self.init(enabledIDs: ids)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case enabledIDs = "enabled_ids"
+    }
+
+    var enabledIDSet: Set<String> { Set(enabledIDs) }
+
+    func isEnabled(_ providerID: String) -> Bool {
+        enabledIDs.contains(providerID)
+    }
+
+    mutating func setEnabled(_ providerID: String, _ enabled: Bool) {
+        if enabled {
+            if !enabledIDs.contains(providerID) {
+                enabledIDs.append(providerID)
+            }
+        } else {
+            enabledIDs.removeAll { $0 == providerID }
+        }
+    }
+}
+
 // MARK: - Instrument code tokens (cross-provider match)
 
 /// Bare instrument codes used to match the same equity across provider-native symbols

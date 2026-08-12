@@ -697,6 +697,8 @@ actor MarketDataCoordinator: MarketDataSource {
     private var rateLimitStrikeCount = 0
     /// Per-market primary/backup order (config). Independent of LLM ProviderSettings.
     private var marketProviderOrder: MarketProviderPreferenceOrder
+    /// Runtime-enabled provider ids. `nil` means all catalog providers (tests / unrestricted).
+    private var enabledProviderIDs: Set<String>?
 
     /// Production wiring: credential-free Initial Provider Portfolio + durable binding store.
     static func makeProduction() -> MarketDataCoordinator {
@@ -705,7 +707,7 @@ actor MarketDataCoordinator: MarketDataSource {
             clock: SystemMarketClock(),
             calendar: CompositeTradingCalendar(),
             bindings: FileSeriesBindingStore(),
-            preferredProviderID: MarketDataProviderID.tradingViewCompat
+            preferredProviderID: MarketDataProviderID.binance
         )
     }
 
@@ -715,7 +717,8 @@ actor MarketDataCoordinator: MarketDataSource {
         calendar: any TradingCalendarProviding = CompositeTradingCalendar(),
         bindings: any SeriesBindingStore = InMemorySeriesBindingStore(),
         preferredProviderID: String? = nil,
-        marketProviderOrder: MarketProviderPreferenceOrder = .defaults
+        marketProviderOrder: MarketProviderPreferenceOrder = .defaults,
+        enabledProviderIDs: Set<String>? = nil
     ) {
         self.registry = registry
         self.clock = clock
@@ -723,6 +726,7 @@ actor MarketDataCoordinator: MarketDataSource {
         self.bindings = bindings
         self.preferredProviderID = preferredProviderID
         self.marketProviderOrder = marketProviderOrder
+        self.enabledProviderIDs = enabledProviderIDs
     }
 
     /// Update primary/backup preference order from Settings (not LLM ProviderSettings).
@@ -732,6 +736,22 @@ actor MarketDataCoordinator: MarketDataSource {
 
     func marketProviderPreferenceOrder() -> MarketProviderPreferenceOrder {
         marketProviderOrder
+    }
+
+    /// Restrict multi-provider search/backup offers to these catalog ids.
+    /// `nil` = no restriction (tests and legacy callers keep full portfolio behavior).
+    func setEnabledProviderIDs(_ ids: Set<String>?) {
+        enabledProviderIDs = ids
+    }
+
+    func enabledProviderIDSet() -> Set<String>? {
+        enabledProviderIDs
+    }
+
+    /// Whether a catalog provider participates in discovery / backup offers.
+    func isProviderEnabledForDiscovery(_ providerID: String) -> Bool {
+        guard let enabled = enabledProviderIDs else { return true }
+        return enabled.contains(providerID)
     }
 
     /// User-observable coordination state (primary test assertion surface).
@@ -818,6 +838,8 @@ actor MarketDataCoordinator: MarketDataSource {
         var collected: [ProviderCandidateSummary] = []
         var discoveryErrors: [String] = []
         for descriptor in registry.catalog() {
+            // Disabled sources stay in the registry for tests/settings, but are not searched.
+            guard isProviderEnabledForDiscovery(descriptor.id) else { continue }
             do {
                 let adapter = try registry.makeAdapter(providerID: descriptor.id)
                 if let discovering = adapter as? any MarketSeriesDiscovering {
@@ -892,8 +914,13 @@ actor MarketDataCoordinator: MarketDataSource {
         let catalogIDs = Set(catalog.map(\.id))
 
         // Prefer config order for this market; append any other catalog providers as last resort.
-        var candidateProviderIDs: [String] = preferredIDs.filter { catalogIDs.contains($0) }
-        for desc in catalog where !candidateProviderIDs.contains(desc.id) {
+        // Skip runtime-disabled providers (Issue #5); primary binding itself is never auto-replaced.
+        var candidateProviderIDs: [String] = preferredIDs.filter {
+            catalogIDs.contains($0) && isProviderEnabledForDiscovery($0)
+        }
+        for desc in catalog where !candidateProviderIDs.contains(desc.id)
+            && isProviderEnabledForDiscovery(desc.id)
+        {
             candidateProviderIDs.append(desc.id)
         }
         candidateProviderIDs.removeAll { $0 == binding.providerID }

@@ -167,8 +167,19 @@ final class WorkbenchViewModel: ObservableObject {
     @Published private(set) var chartTimeZoneID: String = "UTC"
     /// Last resolved Market Series identity shown near decision surfaces.
     @Published private(set) var activeSeriesSummary: String = ""
-    /// Provider catalog for UI (Official first).
+    /// Full portfolio catalog for settings (includes disabled sources so users can opt in).
     @Published private(set) var providerCatalog: [MarketDataProviderDescriptor] = InitialProviderPortfolio.all
+    /// Providers selectable in the workbench picker (enabled + currently selected if bound).
+    var selectableProviderCatalog: [MarketDataProviderDescriptor] {
+        let enabled = settings.marketProviderEnablement
+        var list = providerCatalog.filter { enabled.isEnabled($0.id) }
+        if let current = providerCatalog.first(where: { $0.id == selectedProviderID }),
+           !list.contains(where: { $0.id == current.id }) {
+            // Keep an existing binding visible even if the user later disabled that source.
+            list.insert(current, at: 0)
+        }
+        return list
+    }
     /// Multi-provider candidate cards (factual; no composite score).
     @Published private(set) var candidateSummaries: [ProviderCandidateSummary] = []
     /// Confirmed Series Binding display line (provider + trust tier always visible).
@@ -292,6 +303,16 @@ final class WorkbenchViewModel: ObservableObject {
         selectedTimeframe = s.general.lastTimeframe
         selectedExchange = s.general.lastTradingviewExchange
         selectedProviderID = Self.normalizeStoredProviderID(s.general.lastDataSource)
+        // Fresh install / disabled last source: land on an enabled Official (or any enabled) provider.
+        if !s.marketProviderEnablement.isEnabled(selectedProviderID) {
+            if let official = InitialProviderPortfolio.all.first(where: {
+                $0.trustTier == .official && s.marketProviderEnablement.isEnabled($0.id)
+            }) {
+                selectedProviderID = official.id
+            } else if let any = s.marketProviderEnablement.enabledIDs.first {
+                selectedProviderID = any
+            }
+        }
         runArchive = AnalysisRunArchiveStore.load()
         archivedRunCount = runArchive.count
         archivedFollowUpCount = runArchive.allFollowUpEvents.count
@@ -340,6 +361,7 @@ final class WorkbenchViewModel: ObservableObject {
         let coord = ensureCoordinator()
         await coord.setPreferredProviderID(selectedProviderID)
         await coord.setMarketProviderPreferenceOrder(settings.marketProviderOrder)
+        await coord.setEnabledProviderIDs(settings.marketProviderEnablement.enabledIDSet)
         let catalog = await coord.providerCatalog()
         await MainActor.run {
             self.providerCatalog = catalog
@@ -416,6 +438,22 @@ final class WorkbenchViewModel: ObservableObject {
         if old.marketProviderOrder != new.marketProviderOrder {
             Task {
                 await ensureCoordinator().setMarketProviderPreferenceOrder(new.marketProviderOrder)
+            }
+        }
+        if old.marketProviderEnablement != new.marketProviderEnablement {
+            Task {
+                await ensureCoordinator().setEnabledProviderIDs(new.marketProviderEnablement.enabledIDSet)
+            }
+            if !new.marketProviderEnablement.isEnabled(selectedProviderID) {
+                if let official = InitialProviderPortfolio.all.first(where: {
+                    $0.trustTier == .official && new.marketProviderEnablement.isEnabled($0.id)
+                }) {
+                    selectedProviderID = official.id
+                    providerSelectionChanged()
+                } else if let any = new.marketProviderEnablement.enabledIDs.first {
+                    selectedProviderID = any
+                    providerSelectionChanged()
+                }
             }
         }
         if old.general.refreshIntervalMs != new.general.refreshIntervalMs
@@ -577,7 +615,8 @@ final class WorkbenchViewModel: ObservableObject {
             calendar: CompositeTradingCalendar(),
             bindings: FileSeriesBindingStore(),
             preferredProviderID: selectedProviderID,
-            marketProviderOrder: settings.marketProviderOrder
+            marketProviderOrder: settings.marketProviderOrder,
+            enabledProviderIDs: settings.marketProviderEnablement.enabledIDSet
         )
         coordinator = c
         return c
@@ -588,6 +627,17 @@ final class WorkbenchViewModel: ObservableObject {
     func testProviderConnectivity(providerID: String) async -> Result<String, ProviderConnectivityError> {
         let coord = ensureCoordinator()
         return await coord.testProviderConnectivity(providerID: providerID)
+    }
+
+    /// Explicit opt-in/out for a portfolio source (settings). Trust tier / limitations stay visible either way.
+    func setMarketProviderEnabled(providerID: String, enabled: Bool) {
+        var next = settings
+        next.marketProviderEnablement.setEnabled(providerID, enabled)
+        updateSettings(next)
+    }
+
+    func isMarketProviderEnabled(providerID: String) -> Bool {
+        settings.marketProviderEnablement.isEnabled(providerID)
     }
 
     private func startFetchAsync() async {

@@ -38,7 +38,8 @@ struct GeneralSettings: Codable, Equatable {
     var analysisBarCount: Int = 100 // 2..5000，仅已收盘
     var refreshIntervalMs: Int = 1000
     var contextWarningThresholdPct: Double = 80
-    var lastDataSource: String = "tradingview"
+    /// Default Market Data Provider for a fresh install (Official / Binance).
+    var lastDataSource: String = MarketDataProviderID.binance
     var lastTradingviewExchange: String = "" // 空 = 自动探测
     var lastSymbol: String = "XAUUSD"
     var lastTimeframe: String = "15m"
@@ -184,6 +185,9 @@ struct AppSettings: Codable, Equatable {
     /// Per-market primary/backup Market Data Provider order (ADR-0010/0041: prompt only).
     /// Independent of `ProviderSettings`. Ticket 10 may reorder without code changes.
     var marketProviderOrder = MarketProviderPreferenceOrder.defaults
+    /// Runtime enablement of portfolio providers (Issue #5 / PHASE2 §数据源默认值).
+    /// Fresh `AppSettings()` → Official-only; missing JSON key → all enabled (upgrade path).
+    var marketProviderEnablement = MarketProviderEnablement.freshInstallDefaults
 
     // 宽容解码：任一分组缺失/损坏时用默认值
     init() {}
@@ -196,10 +200,19 @@ struct AppSettings: Codable, Equatable {
         tradingview = (try? c.decode(TradingViewAccount.self, forKey: .tradingview)) ?? TradingViewAccount()
         marketProviderOrder = (try? c.decode(MarketProviderPreferenceOrder.self, forKey: .marketProviderOrder))
             ?? MarketProviderPreferenceOrder.defaults
+        // Absent key: preserve pre-Issue-#5 behavior (all sources on). Do not silently lock upgrades to Binance-only.
+        if c.contains(.marketProviderEnablement) {
+            marketProviderEnablement =
+                (try? c.decode(MarketProviderEnablement.self, forKey: .marketProviderEnablement))
+                ?? .allPortfolioEnabled
+        } else {
+            marketProviderEnablement = .allPortfolioEnabled
+        }
     }
     enum CodingKeys: String, CodingKey {
         case provider, general, prompt, validation, tradingview
         case marketProviderOrder = "market_provider_order"
+        case marketProviderEnablement = "market_providers_enabled"
     }
 }
 

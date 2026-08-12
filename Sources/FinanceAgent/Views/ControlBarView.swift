@@ -16,7 +16,7 @@ struct ControlBarView: View {
         HStack(spacing: 10) {
             fieldLabel("数据来源:")
             Picker("", selection: $vm.selectedProviderID) {
-                ForEach(vm.providerCatalog) { p in
+                ForEach(vm.selectableProviderCatalog) { p in
                     Text("\(p.displayName) [\(p.trustTier.displayName)]")
                         .tag(p.id)
                 }

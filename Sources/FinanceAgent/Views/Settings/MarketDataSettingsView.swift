@@ -35,6 +35,11 @@ struct MarketDataSettingsView: View {
             }
             .padding(.bottom, 12)
 
+            Text("默认仅启用 Official 源（Binance）。其余源保留完整代码，需在此显式启用；启用前可查看信任层级与已知限制。")
+                .font(.system(size: 11))
+                .foregroundColor(Theme.fg3)
+                .padding(.bottom, 12)
+
             Form {
                 ForEach(vm.providerCatalog) { provider in
                     Section {
@@ -59,6 +64,18 @@ struct MarketDataSettingsView: View {
                              : "当前接入无需凭据")
                             .font(.system(size: 10))
                             .foregroundColor(Theme.fg3)
+
+                        Toggle(
+                            "启用此数据源",
+                            isOn: Binding(
+                                get: { vm.isMarketProviderEnabled(providerID: provider.id) },
+                                set: { vm.setMarketProviderEnabled(providerID: provider.id, enabled: $0) }
+                            )
+                        )
+                        .font(.system(size: 12))
+                        .help(provider.trustTier == .official
+                              ? "Official 源默认启用；关闭后需在此重新打开"
+                              : "非 Official 源默认关闭；启用即表示你已知晓上方信任层级与限制")
 
                         HStack {
                             Button(busyProviderID == provider.id ? "测试中…" : "连通性测试") {
