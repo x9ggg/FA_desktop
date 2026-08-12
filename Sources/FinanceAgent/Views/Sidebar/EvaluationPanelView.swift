@@ -95,6 +95,14 @@ struct EvaluationPanelView: View {
             } else {
                 pendingLine("尚无可显示的方案回放；无方案或等待 Entry Window 的下一根收盘棒")
             }
+
+            if let report = vm.analysisEvidenceView.replayWinRateReport {
+                metricCard(title: "Preliminary Replay Win Rate", lines: [report.summaryLine])
+            } else {
+                pendingLine(
+                    "Preliminary Replay Win Rate：暂无可用评估样本（当前 n=\(vm.analysisEvidenceView.replayWinRateSampleCount)）"
+                )
+            }
         }
     }
 

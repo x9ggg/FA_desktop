@@ -668,6 +668,49 @@ struct CycleForecastAccuracyReport: Equatable, Sendable {
     }
 }
 
+/// Display payload for Preliminary Replay Win Rate (ADR-0059; not model-reported confidence).
+struct PreliminaryReplayWinRateReport: Equatable, Sendable {
+    var cohort: ForecastAccuracyCohort
+    /// Count of decided win/loss outcomes that form the win-rate denominator.
+    var sampleSize: Int
+    /// Wins / (wins + losses); 0 when there are no decided outcomes yet.
+    var winRate: Double
+    /// Path-determinability aggregate over all terminal outcomes in the input list.
+    var coverage: ReplayCoverage
+    /// Wilson 95% confidence interval for the empirical win rate.
+    var confidenceInterval95: ClosedRange<Double>
+    /// Present for small cohorts; never suppresses the percentage.
+    var lowSampleWarning: String?
+    /// Strategy Version shown beside the metric.
+    var strategyVersion: String { cohort.strategyVersion }
+
+    var displayLabel: String { ForecastMetricVocabulary.preliminaryReplayWinRate }
+
+    var summaryLine: String {
+        let pct = String(format: "%.1f", winRate * 100)
+        let ci = String(
+            format: "[%.1f%%, %.1f%%]",
+            confidenceInterval95.lowerBound * 100,
+            confidenceInterval95.upperBound * 100
+        )
+        let coverageText: String
+        if let ratio = coverage.coverageRatio {
+            coverageText = String(format: "coverage %.1f%%", ratio * 100)
+        } else {
+            coverageText = "coverage —"
+        }
+        var parts = [
+            "\(displayLabel): \(pct)%",
+            "n=\(sampleSize)",
+            "95% CI \(ci)",
+            coverageText,
+            "Strategy Version \(strategyVersion)",
+        ]
+        if let lowSampleWarning { parts.append(lowSampleWarning) }
+        return parts.joined(separator: " · ")
+    }
+}
+
 /// Computes accuracy aggregates with deletion filtering and cohort isolation.
 enum ForecastAccuracyAggregator {
     /// Next-Bar Forecast Accuracy for one cohort, or `nil` when no eligible evaluations
@@ -726,6 +769,49 @@ enum ForecastAccuracyAggregator {
             hitRate: Double(hits) / Double(eligible.count),
             meanBrierScore: meanBrier,
             classifierVersion: classifierVersion,
+            confidenceInterval95: display.confidenceInterval95,
+            lowSampleWarning: display.lowSampleWarning
+        )
+    }
+
+    /// Preliminary Replay Win Rate over terminal outcomes already scoped by the ledger.
+    /// Incomplete labels are ignored. Returns `nil` when no terminal outcomes remain.
+    static func replayWinRate(
+        outcomes: [PlanReplayOutcome],
+        cohort: ForecastAccuracyCohort
+    ) -> PreliminaryReplayWinRateReport? {
+        let terminal = outcomes.filter { $0.label != .incomplete }
+        guard !terminal.isEmpty else { return nil }
+
+        let wins = terminal.filter { $0.label == .win }.count
+        let losses = terminal.filter { $0.label == .loss }.count
+        let decided = wins + losses
+        let winRate = decided > 0 ? Double(wins) / Double(decided) : 0
+        let coverage = ReplayCoverage.aggregate(terminal.map(\.coverageSample))
+
+        // Wilson applies only to decided win/loss trials; avoid inventing n=1 when decided == 0.
+        let display: ForecastAccuracyDisplayMetadata
+        if decided > 0 {
+            display = ForecastAccuracyDisplayPolicy.metadata(
+                sampleSize: decided,
+                successCount: wins
+            )
+        } else {
+            let warning = ForecastAccuracyDisplayPolicy.metadata(
+                sampleSize: 0,
+                successCount: 0
+            ).lowSampleWarning
+            display = ForecastAccuracyDisplayMetadata(
+                confidenceInterval95: 0...1,
+                lowSampleWarning: warning
+            )
+        }
+
+        return PreliminaryReplayWinRateReport(
+            cohort: cohort,
+            sampleSize: decided,
+            winRate: winRate,
+            coverage: coverage,
             confidenceInterval95: display.confidenceInterval95,
             lowSampleWarning: display.lowSampleWarning
         )

@@ -295,6 +295,15 @@ struct AnalysisEvidenceLedger: Codable, Equatable, Sendable {
             return entry.cycleEvaluation
         }
     }
+
+    /// Terminal Plan Replay Outcomes for one cohort (same filters as the forecast queries).
+    func eligibleReplayOutcomes(cohort: ForecastAccuracyCohort) -> [PlanReplayOutcome] {
+        entries.compactMap { entry in
+            guard entry.cohort == cohort, entry.sourceTraceIsAvailable else { return nil }
+            guard let outcome = entry.replayOutcome, outcome.label != .incomplete else { return nil }
+            return outcome
+        }
+    }
 }
 
 enum AnalysisEvidenceStore {

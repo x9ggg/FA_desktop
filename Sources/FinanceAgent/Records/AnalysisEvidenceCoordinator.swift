@@ -32,8 +32,10 @@ struct AnalysisEvidenceView: Equatable, Sendable {
     var currentReplayOutcome: PlanReplayOutcome?
     var nextBarAccuracyReport: NextBarForecastAccuracyReport?
     var cycleAccuracyReport: CycleForecastAccuracyReport?
+    var replayWinRateReport: PreliminaryReplayWinRateReport?
     var nextBarAccuracySampleCount: Int = 0
     var cycleAccuracySampleCount: Int = 0
+    var replayWinRateSampleCount: Int = 0
 
     static let empty = AnalysisEvidenceView()
 }
@@ -230,8 +232,10 @@ final class AnalysisEvidenceCoordinator {
         }
         let next = ledger.eligibleNextBarEvaluations(cohort: cohort)
         let cycle = ledger.eligibleCycleEvaluations(cohort: cohort)
+        let replays = ledger.eligibleReplayOutcomes(cohort: cohort)
         view.nextBarAccuracySampleCount = next.count
         view.cycleAccuracySampleCount = cycle.count
+        view.replayWinRateSampleCount = replays.count
         view.nextBarAccuracyReport = ForecastAccuracyAggregator.nextBarAccuracy(
             evaluations: next,
             cohort: cohort
@@ -240,6 +244,10 @@ final class AnalysisEvidenceCoordinator {
             evaluations: cycle,
             cohort: cohort,
             classifierVersion: MarketCycleClassifier.version
+        )
+        view.replayWinRateReport = ForecastAccuracyAggregator.replayWinRate(
+            outcomes: replays,
+            cohort: cohort
         )
         return view
     }
