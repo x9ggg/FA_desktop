@@ -80,4 +80,4 @@ open dist/FinanceAgent.app
 
 ## 许可证
 
-本项目以 **GPL-3.0** 发布，详见 [`LICENSE`](LICENSE)。仅供学习与研究，不构成投资建议。
+本项目以 **AGPL-3.0** 发布，详见 [`LICENSE`](LICENSE)。仅供学习与研究，不构成投资建议。
