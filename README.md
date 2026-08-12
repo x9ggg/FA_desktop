@@ -64,8 +64,7 @@ open dist/FinanceAgent.app
 真实缺口（细节与优先级见 [`docs/PHASE2.md`](docs/PHASE2.md)）：
 
 1. **演示模式**（内置 fixture + 可回放自己的记录；需样本积累）
-2. **社区文书**（CONTRIBUTING、SECURITY、issue template）
-3. **TradingView 登录换 token**（当前匿名访问；限流时调大刷新间隔或使用代理）
+2. **TradingView 登录换 token**（当前匿名访问；限流时调大刷新间隔或使用代理）
 
 已砍且不会做回：增量分析、经验库注入 prompt、决策树路径动画、第三方推送渠道（已改为本地通知）。
 
@@ -75,7 +74,8 @@ open dist/FinanceAgent.app
 |---|---|
 | [`docs/GUIDE.md`](docs/GUIDE.md) | 已决定使用的人：界面、第一次分析、数据源、设置、FAQ |
 | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | 查术语（交易词 + 界面词，两组一文件） |
-| [`docs/DEV.md`](docs/DEV.md) | 开发者：架构、不变量、模块地图 |
+| [`docs/DEV.md`](docs/DEV.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) | 开发者：架构、不变量；构建 / 测试 / 贡献约定 |
+| [`SECURITY.md`](SECURITY.md) | 漏洞报告渠道 |
 | [`docs/PHASE2.md`](docs/PHASE2.md) | 二期路线与范围裁定 |
 | [`CONTEXT.md`](CONTEXT.md) · [`docs/adr/`](docs/adr/) | 产品约束与架构决策记录 |
 

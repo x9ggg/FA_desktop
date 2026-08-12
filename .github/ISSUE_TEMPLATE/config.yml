@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全漏洞（请勿公开贴细节）
+    url: https://github.com/nineofoursyrup/FA_desktop/security
+    about: 使用 GitHub Security Advisories / 私密漏洞报告；说明见 SECURITY.md
+  - name: 贡献指南
+    url: https://github.com/nineofoursyrup/FA_desktop/blob/main/CONTRIBUTING.md
+    about: 构建、测试、离线自检与 PR 约定
