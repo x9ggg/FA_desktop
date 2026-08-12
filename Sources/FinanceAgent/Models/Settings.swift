@@ -44,6 +44,8 @@ struct GeneralSettings: Codable, Equatable {
     var lastSymbol: String = "XAUUSD"
     var lastTimeframe: String = "15m"
     var alertOnOrderOpportunity: Bool = true
+    /// macOS local notification on Immediate Opportunity Notice (default on; no prices in copy).
+    var notifyOnImmediateOpportunity: Bool = true
     var incrementalMaxNewBars: Int = 10
     var decisionStance: DecisionStance = .balanced
     var streamPaneFontPt: Double = 11
@@ -91,6 +93,8 @@ struct GeneralSettings: Codable, Equatable {
         lastTimeframe = (try? c.decode(String.self, forKey: .lastTimeframe)) ?? d.lastTimeframe
         alertOnOrderOpportunity = (try? c.decode(Bool.self, forKey: .alertOnOrderOpportunity))
             ?? d.alertOnOrderOpportunity
+        notifyOnImmediateOpportunity = (try? c.decode(Bool.self, forKey: .notifyOnImmediateOpportunity))
+            ?? d.notifyOnImmediateOpportunity
         incrementalMaxNewBars = (try? c.decode(Int.self, forKey: .incrementalMaxNewBars))
             ?? d.incrementalMaxNewBars
         decisionStance = (try? c.decode(DecisionStance.self, forKey: .decisionStance)) ?? d.decisionStance
@@ -128,6 +132,7 @@ struct GeneralSettings: Codable, Equatable {
         case lastSymbol = "last_symbol"
         case lastTimeframe = "last_timeframe"
         case alertOnOrderOpportunity = "alert_on_order_opportunity"
+        case notifyOnImmediateOpportunity = "notify_on_immediate_opportunity"
         case incrementalMaxNewBars = "incremental_max_new_bars"
         case decisionStance = "decision_stance"
         case streamPaneFontPt = "stream_pane_font_pt"

@@ -1697,6 +1697,12 @@ final class WorkbenchViewModel: ObservableObject {
             lastErrorText = nil
         }
 
+        // Same completion fan-out as alert sound; fixed copy only (no plan prices).
+        LocalOpportunityNotifier.notifyImmediateOpportunityIfNeeded(
+            settingEnabled: settings.general.notifyOnImmediateOpportunity,
+            hasImmediateNotice: d.immediateNotice != nil
+        )
+
         if settings.general.autoResumeChartAfterAnalysis {
             resumeChart()
         }

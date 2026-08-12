@@ -9,6 +9,7 @@ struct GeneralSettingsView: View {
     @State private var confidenceThreshold = 40
     @State private var stance: DecisionStance = .balanced
     @State private var alertOnOrder = true
+    @State private var notifyImmediateOpportunity = true
     @State private var enableNextBar = false
     // 分析行为
     @State private var barCount = 100
@@ -55,6 +56,7 @@ struct GeneralSettingsView: View {
                         }
                     }
                     Toggle("参考方案提醒（提示音 + 跳转决策页；不表示自动下单）", isOn: $alertOnOrder)
+                    Toggle("即时机会本地通知（系统通知；不携带价位，请自行核对当前价）", isOn: $notifyImmediateOpportunity)
                     Toggle("下根K线预期（关闭可节省 token）", isOn: $enableNextBar)
                 }
 
@@ -182,6 +184,7 @@ struct GeneralSettingsView: View {
         confidenceThreshold = g.decisionConfidenceThreshold
         stance = g.decisionStance
         alertOnOrder = g.alertOnOrderOpportunity
+        notifyImmediateOpportunity = g.notifyOnImmediateOpportunity
         enableNextBar = g.enableNextBarPrediction
         barCount = g.analysisBarCount
         incrementalMax = g.incrementalMaxNewBars
@@ -205,6 +208,7 @@ struct GeneralSettingsView: View {
         s.general.decisionConfidenceThreshold = confidenceThreshold
         s.general.decisionStance = stance
         s.general.alertOnOrderOpportunity = alertOnOrder
+        s.general.notifyOnImmediateOpportunity = notifyImmediateOpportunity
         s.general.enableNextBarPrediction = enableNextBar
         s.general.analysisBarCount = max(2, min(5000, barCount))
         s.general.incrementalMaxNewBars = max(0, min(500, incrementalMax))
