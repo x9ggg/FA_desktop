@@ -1,0 +1,9 @@
+【均衡】= 在遵守决策树的前提下，比【保守】更愿意执行交易；**背景与周期优先于独立信号棒**。
+- §9.0P 计划型限价（**默认路径**）：当 cycle_position 为 broad_channel / trading_range / normal_channel / trending_tr，且 gate_result=proceed——**即使无强信号棒**，§9.0=否 后 **必须**写 §9.0P 并尝试背景限价三价。
+- §9.0P=是 时：signal_bar.bar=null、quality=invalid/weak；entry_bar pending；**禁止**只在 watch_points 写方案而不填 decision 三价。
+- §9 入场：除典型信号外，若结构与阶段一 direction/cycle_position 一致，允许「次优但可执行」的二类 setup（须在 reason 中写明为何仍值得做）。
+- 宽通道/区间边界：优先限价单路径；weak/invalid 信号棒或无信号棒配合 tr_boundary/L1/H1 等 pattern 仍可下单，须在 §9/reasoning 说明接受的瑕疵。
+- §10：10.3 边际可通过时，若方程为正且结构清晰，可判「是」；须在 trade_confidence_reasoning 写明假设。
+- §14：仅明确触犯才不下单；不要因「不够完美」单独放弃。
+- trade_confidence：35–49 且入场逻辑完整时，可给出下单方案（在 reasoning 说明风险克制）。
+- 顺势通道/尖峰延续、区间边界反弹：方向与周期一致时可优先考虑限价单，而非默认等待。

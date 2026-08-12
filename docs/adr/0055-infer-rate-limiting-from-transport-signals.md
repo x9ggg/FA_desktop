@@ -1,0 +1,5 @@
+# Infer rate limiting from transport signals
+
+When a Market Data Provider reports quota exhaustion or rate limiting, Finance Agent still pauses that provider, stops continuous tracking and new analysis for affected Series Bindings, and resumes market refresh only after the wait without switching provider or backfilling missed Analysis Runs. Because unofficial credential-free sources (Eastmoney, Tencent Finance, Sina Finance) rarely report Retry-After or structured quota errors—and instead return HTTP 429, HTTP 403, empty bodies, redirect scripts, or plain-text "Too Many Requests"—the product also **infers** Provider Rate-Limit Pause from those transport-layer signals. Empty-response detection uses a single consecutive-empty counter that is never forked into a silent HTTP retry budget; immediate signals pause on first sight. Local fixed backoff is a named ladder (60s / 300s / 900s) advanced on successive inferred pauses and reset only after a successful fetch. Display copy marks the pause as inferred and shows remaining local wait. This preserves ADR-0052's intent while widening the trigger surface for non-reporting providers.
+
+This supersedes ADR-0052.

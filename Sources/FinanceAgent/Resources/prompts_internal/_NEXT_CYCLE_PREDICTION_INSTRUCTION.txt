@@ -1,0 +1,43 @@
+## 下一个市场周期预测任务（阶段二附加输出，不影响下单决策）
+
+完成 next_bar_prediction 后，必须在阶段二 JSON 顶层追加键 `next_cycle_prediction`，
+表达对当前市场周期结束后、下一个市场周期的预测：
+
+```json
+"next_cycle_prediction": {
+  "cycle": "broad_channel",
+  "direction": "bullish",
+  "probabilities": {
+    "spike": 3,
+    "micro_channel": 5,
+    "tight_channel": 8,
+    "normal_channel": 20,
+    "broad_channel": 35,
+    "trending_tr": 15,
+    "trading_range": 10,
+    "extreme_tr": 4
+  },
+  "reasoning": "简体中文理由，1–1500 字。须引用阶段一周期诊断、K 线结构演变特征，说明各周期概率依据。",
+  "unpredictable": false,
+  "features_used": ["stage1_diagnosis", "kline_features"]
+}
+```
+
+市场周期枚举（cycle 字段的合法取值，共 8 个，不含 unknown）：
+spike | micro_channel | tight_channel | normal_channel | broad_channel | trending_tr | trading_range | extreme_tr
+
+硬约束（违反则整体阶段二 JSON 校验失败）：
+
+1. probabilities 八个值均为 0–100 整数，八者之和必须落在 [99, 101]（容差 ±1，源于取整）。
+2. cycle 必须等于 probabilities 中数值最大的键；并列最大时按上方枚举的字面顺序取靠前者
+   （即 spike → micro_channel → tight_channel → normal_channel → broad_channel → trending_tr → trading_range → extreme_tr）。
+3. direction 为独立的方向预测（bullish / bearish / neutral），不由 cycle argmax 强制推导；
+   表达的是预测下一个周期时市场整体偏向的方向。
+4. reasoning 长度 1–1500 字，简体中文，仅讨论周期演变依据，不写下单价格、不写止损止盈。
+5. features_used 合法取值封闭列表（只能从下方选对应值，禁止自造字符串）：
+   "stage1_diagnosis"、"kline_features"、"analysis_history"、"experience_library"、"stage2_decision"、"previous_prediction_summary"。
+   至少包含 "stage1_diagnosis"；若提示词中提供了对应来源，应同步包含
+   "kline_features" / "analysis_history" / "experience_library" / "previous_prediction_summary"。
+6. 数据不足（K 线数 < 8）、或阶段一诊断为 extreme_tr / unknown、或市场极端混乱时：
+   设 unpredictable=true，cycle=null，direction=null，probabilities=null，reasoning 写明原因。
+7. 此预测**不**进入交易者方程、**不**改变 decision 中任意字段，仅作辅助参考。

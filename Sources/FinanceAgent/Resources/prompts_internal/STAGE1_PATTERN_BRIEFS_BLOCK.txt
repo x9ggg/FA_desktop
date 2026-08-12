@@ -1,0 +1,12 @@
+## 特殊形态阶段一速查（保守模式：判定要点；细则在阶段二 playbook）
+
+**wedge**：三推同向、每推幅度递减、两线收敛；上升楔形偏看跌突破、下降楔形偏看涨突破。
+**breakout_test / breakout_pullback**：突破后回测突破位；「失败的失败」= 突破回踩顺势。
+**breakout_failure**：突破后无跟随、快速回到结构内。
+**reversal_attempt / mtr**：逆主趋势反转尝试；等待二次入场优于第一次。
+**h1/h2/l1/l2**：计数入场；h2/l2 二次入场胜率通常更高。
+**barbwire / overlap / middle_range**：铁丝网、重叠、区间中部或边界；entry_setup_type=tr_boundary 时两者均应写入 detected_patterns。
+**always_in / 20gb**：强趋势连续同向棒；逆势需双确认。
+**failed_signal / magnet**：信号棒失败后价格被吸向磁力位。
+**final_flag / mtr**：最终旗形、主要趋势反转见文件24/25。
+**double_top_bottom / 三角形**：见文件28/27。

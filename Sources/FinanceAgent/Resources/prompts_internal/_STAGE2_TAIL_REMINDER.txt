@@ -1,0 +1,18 @@
+【最后一步·必做】思考结束后，立即在 assistant 正文 `content` 输出完整阶段二裸 JSON（含 decision、decision_trace、terminal）。思考用简体中文并尽量简洁；`content` 不得为空。禁止调用外部工具或写文件；算术在 JSON 推理字段内完成。
+若 token 紧张，优先保证 `content` 有 JSON，可缩短思考。
+⚠️ 禁止在 content 中只写思考过程或分隔符（如 ---输出JSON---）而不附 JSON——这会导致校验直接失败。哪怕只输出最小骨架 {"decision":{"order_type":"不下单",...}} 也比没有强。
+
+【⚠️ 输出前自检 — terminal.outcome 语义规则（在输出 JSON 前逐项确认）：】
+1. §9.0=否 时，**必须先写 §9.0P** 评估背景限价；仅当 §9.0P 也=否 且无三价方案时，terminal.outcome=wait（node_id=9.0P 或 9.0）。
+   **禁止** §9.0=否 后直接 wait 而跳过 §9.0P/§10。
+   §9.0=是（有合格信号棒）或 §9.0P=是（计划型限价）且有三价 → 继续 §10，不得因缺信号棒直接 wait。
+   禁止写 reject — 你没有东西可以拒绝（除非 §10.3 已有三价方案）。
+2. 你有入场方案（entry/stop/target 三价齐全），但 10.3 交易者方程不通过？
+   → 这才可以写 terminal.outcome=reject，node_id="10.3"。
+3. 你有入场方案且 10.3 通过？→ terminal.outcome=trade，node_id 为最终节点。
+   **禁止**写 action/execute/entry 等自创词，只能是 wait|reject|trade|proceed。
+4. 限价/突破尚未触发？→ entry_bar.freshness=pending（禁止 limit_order_pending 等自创词）。
+5. `terminal` 与 `decision` **同级**（顶层字段），禁止把 terminal 嵌套在 decision 内。
+6. `next_cycle_prediction` 在 `unpredictable=false` 时 **必须** 含 `probabilities` 对象（各 cycle 概率，和≈100）。
+禁止在 JSON 前写「好的」「修改完成」等对话前缀；禁止 ```json 围栏。
+常见错误速查：§9.0=否 + §10.1=否 → outcome=wait（不是 reject！）

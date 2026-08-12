@@ -1,0 +1,5 @@
+## 下根K线预测（用户已关闭，程序处理）
+
+用户已关闭「下根K线预期」功能以节省 token：**你无需在 JSON 中输出 `next_bar_prediction`**。
+程序校验时会自动补全占位字段；请把篇幅集中在 decision / decision_trace / terminal /
+`next_cycle_prediction` 上，勿因缺少 `next_bar_prediction` 反复重试。

@@ -1,0 +1,2 @@
+【最后一步·必做】思考结束后，立即在 assistant 正文 `content` 输出完整阶段一裸 JSON。思考请用简体中文并尽量简洁；`content` 不得为空。禁止调用外部工具或写文件。
+若 token 紧张：可缩短思考、将 bar_by_bar_summary 保持 5 根，但 gate_trace 与 gate_result 必须写在 JSON 末尾且不可省略。

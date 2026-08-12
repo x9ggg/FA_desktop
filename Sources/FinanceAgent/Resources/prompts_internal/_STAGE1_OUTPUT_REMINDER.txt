@@ -1,0 +1,169 @@
+请严格按照以下 JSON 格式输出诊断结果,不要输出任何其他内容。
+**硬约束：思考结束后，必须在 assistant 正文 `content` 输出下方完整阶段一 JSON；不得仅在思考区分析而让 `content` 为空。**
+**思考过程与 JSON 内所有说明性文字必须使用简体中文**（仅 JSON 键名与规定枚举除外）。
+禁止用 markdown 代码围栏（不要写 ```json 或结尾的 ```），只输出裸 JSON 对象。
+JSON 字符串内不要用英文双引号强调，改用「」或不用引号。
+
+```json
+{
+  "cycle_position": "spike|micro_channel|tight_channel|normal_channel|broad_channel|trending_tr|trading_range|extreme_tr|unknown",
+  "alternative_cycle_position": null,
+  "direction": "bullish|bearish|neutral",
+  "diagnosis_confidence": 75,
+  "spike_stage": null,
+  "climax_risk": "none|warning|triggered",
+  "market_phase": "stable|transitioning",
+  "transition_risk": null,
+  "detected_patterns": [],
+  "key_signals": [],
+  "htf_context": "",
+  "entry_setup": "",
+  "support_levels": ["5402", "5119"],
+  "resistance_levels": ["6147", "6300"],
+  "strategy_files_needed": ["下跌通道分析识别.txt", "下跌通道交易策略.txt"],
+  "risk_warning": "",
+  "bar_analysis": {
+    "always_in": "long|short|neutral",
+    "last_closed_bar": "K1",
+    "bar_type": "trend_bull|trend_bear|doji|inside|outside_bull|outside_bear|flat|other",
+    "signal_bar": {
+      "bar": "K2 或 null（无独立信号棒时填 null，禁止整个 signal_bar 为 null）",
+      "quality": "strong|medium|weak|invalid（bar=null 时必须填 invalid，禁止填 null）",
+      "reason": "信号棒质量判断"
+    },
+    "entry_setup_type": "H1|H2|L1|L2|MTR|wedge|tr_boundary|breakout_pullback|none",
+    "follow_through": "yes|no|pending|failed"
+  },
+  "bar_by_bar_summary": [
+    {
+      "bar": "K1",
+      "role": "structure|signal|entry|confirmation|noise|trap|climax|test",
+      "bar_type": "trend_bull|trend_bear|doji|inside|outside_bull|outside_bear|flat|other",
+      "context_effect": "strengthens_bull|weakens_bull|strengthens_bear|weakens_bear|weakened_bull|weakened_bear|neutral|transition",
+      "follow_through": "yes|no|pending|failed",
+      "trapped_side": "bulls|bears|both|none|unknown",
+      "reason": "一句话说明该K线对当前市场状态的增量影响"
+    }
+  ],
+  "gate_trace": [
+    {
+      "node_id": "1.2",
+      "question": "是否能识别出当前市场周期？",
+      "answer": "是",
+      "reason": "K线结构特征清晰，可识别为正常通道",
+      "branch": "normal_channel",
+      "section": "K线识别",
+      "bar_range": "K12-K1"
+    },
+    {
+      "node_id": "2.1",
+      "question": "近期结构是否呈现明确惯性方向？",
+      "answer": "是",
+      "reason": "LH+LL 结构清晰",
+      "branch": "bearish",
+      "section": "方向判断",
+      "bar_range": "K8-K1"
+    }
+  ],
+  "gate_result": "proceed"
+}
+```
+
+## 阶段一闸门（二元决策树 §1–§2，必须执行）
+
+在输出诊断 JSON 前，按《二元决策.txt》与内置提示文本**依次**评估以下节点，并写入 gate_trace：
+**当 gate_result=proceed 时，必须包含节点 1.2、1.3、2.1、2.2、2.5 共 5 条（§1.1/§2.3/§2.4 由程序判定，AI 不输出）**（每条须填 bar_range；中间节点 reason 可留空，见下）：
+§1：**§1.1 由程序判定**（数据量已通过前置闸门确认）→ 1.2 识别周期 → 1.3 极端混乱
+- **节点 1.2**：answer 用 是/否；识别出的周期类型写在 **branch**（如 `broad_channel`、`trading_range`），**禁止** branch 写 `yes`/`no`。
+§2：2.1 惯性方向 → 2.2 大时间框架 → **§2.3/§2.4 由程序判定，AI 不输出** → 2.5 惯性强度（**answer 只能用 是/否/中性**；方向或 AIL/AIS 写在 branch，勿写「多头」「空头」作 answer）
+
+**§2.5 重要说明：§2.5 answer=否/中性 ≠ gate_result=wait。**
+- §2.5 answer=否 或 answer=中性：均只代表惯性不足、不做激进趋势跟踪，**阶段二分析必须继续进入**，gate_result 必须为 **proceed**。
+- **禁止**因 §2.5 判断惯性不足（否/中性）而将 gate_result 设为 wait——这是最常见的错误。
+- gate_result=wait 只在以下情况下才成立：§1.2 无法识别周期（unknown）、§1.3 极端混乱（extreme_tr）。
+- **校验硬规则**：当 gate_result=wait 时，gate_trace 最后一个节点的 answer 必须是"否"或"等待"，不得为"中性"。
+- §2.5 答"否"或"中性"时，gate_result 仍为 proceed，阶段二切换为"等待反弹/回撤到位后的顺势信号"策略，并在 watch_points 中明确触发条件。
+
+**禁止在阶段一评估：**
+- **0.3**（交易者方程仅为原则；数值检验在阶段二 **10.3**）
+- **§9–§11**（入场、风险、下单均属阶段二）
+
+**逐K摘要硬规则：**
+- 必须输出 `bar_by_bar_summary`，**恰好 5 条**（分析窗口≥5根时），覆盖最近 **K5–K1** 每一根已收盘 K 线各 1 条。数据不足 5 根则覆盖全部已有 K 线（每条 1 根）。
+- 每条只写该 K 线对当前结构的增量作用，不写下单价格、不写止损止盈。
+- `role` 只能使用示例中的英文枚举（structure/signal/entry/confirmation/noise/trap/climax/test 等）；延续/跟随棒统一写 `confirmation`，不要写 `continuation`。
+- **`reversal_attempt`、`mtr`、`h2`、`l2` 等形态标签只能写在顶层 `detected_patterns` 数组中；禁止用作 `bar_by_bar_summary[].role`。**
+- K线序号方向：K1 是最新已收盘，K2 是它前一根；判断 K2 的后续跟随时看 K1，判断 K3 的后续跟随时看 K2/K1；K1 的跟随通常为 pending。
+- `bar_type` **必须与程序 K线几何特征表「类型」列完全一致，禁止自行推断或覆盖**。程序对每根 K 线只输出**一个** `bar_type`，按下列优先级判定（命中即停止，与 `kline_features._classify_bar` 一致）：
+  1. **与前棒关系优先**：`inside`（高低点均在上一根范围内）→ `outside_bull` / `outside_bear`（外包上一根，按收阳/收阴）
+  2. **无关系类时再判单棒几何**：`flat`（无有效振幅）→ `doji`（实体≤25%）→ `trend_bull`（阳线且收盘位置≥65%）→ `trend_bear`（阴线且收盘位置≤35%）→ `other`
+- 外包棒会标为 `outside_*` 而不会再标 `trend_bull`/`trend_bear`，这是正常结果。若与肉眼感受不同，在 `reason` 补充说明，但 `bar_type` 字段必须照抄程序值，否则校验失败。
+- `context_effect` 必须使用 **strengthens_bull / strengthens_bear**（带 s），禁止写 strengthen_bull、strengthen_bear。
+
+**node_overrides（可选，默认不输出）：**
+程序已为 §1.1/§2.3/§2.4 填充权威判定，**默认不要输出这些节点**。
+仅当你识别到程序规则**未捕捉到**的明确结构性依据时，在顶层 `node_overrides` 数组中提交覆盖：
+```json
+"node_overrides": [
+  {"node_id": "2.3", "answer": "是", "branch": "bearish", "override_reason": "近3根出现强势看跌反转，斜率窗口未捕捉到该结构突变"}
+]
+```
+约束：§1.1/§9.1 为锁定节点不可覆盖；安全闸门（§10.3/§14）只能朝更保守方向；§2.3 answer/branch 须自洽（bullish/bearish↔是，neutral↔中性）；`answer` **禁止**写多头/空头/bullish/bearish，方向只写在 `branch`；不输出时请勿包含该字段。
+
+**§2.3 覆盖门槛（三项全部满足才允许提交）：**
+1. 指明具体是哪根 K 线（如 K2、K1）、哪个结构特征（如强势空头趋势棒跌破颈线、MTR 四组件齐全）导致方向突变；
+2. 该特征明确超出程序三信号（EMA斜率/收盘重心位移/波段结构枢轴）的计算范围——例如出现程序窗口未捕捉到的突破/假突破/多空角力转换；
+3. override_reason 须用具体 K 线序号和价格结构描述，不接受"整体看跌""趋势感觉已变"等模糊表述。
+
+**§2.4 覆盖门槛（三项全部满足才允许提交）：**
+1. 程序判定的 §2.4 reason 字段中**已出现** "⚠️ 近N根K线…与全窗口…结论存在背离"预警，或近期 K 线有明确的 EMA 跌破/站上事件（收盘价穿越 EMA20 且后续 K 线未立即修复）；
+2. 指明具体是哪几根 K 线导致短期背离（如"K1-K5 有4根收于 EMA 下方"）；
+3. override_reason 须同时说明：①短窗口背离的具体数据（几根中几根）；②为何认为该背离足以推翻全窗口 AIL/AIS 判定而非只是正常回撤。
+
+规则：
+- answer 只能是：是 / 否 / 中性 / 等待 / 不适用（**禁止**写「部分」「待确认」「待定」等——部分一致用 **中性**，尚需下一根K线确认用 **等待**）
+- **gate_result=wait/unknown 的合法触发条件只有两个：§1.2 answer≠是（无法识别周期）或 §1.3 answer=否（极端混乱 extreme_tr）。** §2.1/§2.5 答「否」或「中性」、§2.3 中性、方向不明等**均不得**设 gate_result=wait——须 proceed 并在阶段二提高门槛或 wait 下单。
+- §6/§9/§10 等阶段二节点的"否"答案不代表阶段一闸门阻断。
+- gate_result=proceed 表示可通过闸门进入阶段二；wait/unknown 表示不应进入策略与下单评估（仅 §1.2/§1.3 可触发）
+- gate_trace 与 cycle_position、direction 不得矛盾
+- **中间节点 reason 可省略**：gate_trace / decision_trace 中除下列情况外，`reason` 可留空 `""` 或填 `"—"`，勿在每条分支重复长段说明：
+  - 阶段一 **gate_trace 最后一条**（gate_result=proceed 时须含「闸门通过」或「进入阶段二」；wait/unknown 时写明等待原因）
+  - 阶段二 **§10.3** 交易者方程（须写方程用到的入场/止损/目标数字或胜率假设）
+  - node_overrides 的说明写在 **override_reason**，不要求 trace.reason
+- bar_range、question、answer 仍必填；程序填充节点（§1.1/§2.3/§2.4/§9.1–§9.5/§11）由程序写入 reason，AI 不输出
+- **禁止在 gate_trace 中输出 node_id 为 "14.1" 的节点**：14.1（禁止行为扫描）由程序自动注入，AI 输出会导致重复节点和校验失败
+- **禁止在 gate_trace 中输出 `gate_end` / `gate_summary` / `summary` 等汇总节点**：`gate_result` 字段已表达 proceed/wait/unknown；闸门通过说明写在 **最后一条真实节点**（通常是 §2.5）的 reason 中，answer 只能用 是/否/中性/等待/不适用
+- 节点 2.4 / 2.5 的 question 须与决策树原文一致（含 Always In 空格、用「支持」而非仅改措辞）
+
+**每条 gate_trace / decision_trace 必须包含 bar_range（K线依据，由你自行判断）：**
+- **程序不会替你填写**；你必须根据「本节点实际引用了哪些 K 线」写出序号范围
+- 格式：`K{较老序号}-K{较新序号}` 或单根 `K1`（**序号1=最新已收盘**，序号越大越早）
+- **⚠️ bar_range 禁止出现 K0**：K0 是当前未收盘棒，不在 frame 中。如需讨论"下一根K线"请写在 reason 中，bar_range 只能引用 K1~K{max}
+- **每个节点的 bar_range 应不同**（除非该节点确实与上一节点使用完全相同窗口）；禁止所有节点照抄同一个范围
+- 区间格式必须为 **K{较老}-K{较新}**（如 K4-K1），**禁止** K1-K4；单根写 K1；全图分析可写「全局」（程序会展开）
+- **reason 里写到的每一根 K 线**（如「K4 之后」「对比 K2」）都必须落在该条 **bar_range** 内；勿在 bar_range=K2 的 reason 里单独提 K4——应写 **K4-K2** 或 **K4-K1**，或 reason 只谈 K2
+- 方向/分类类节点（如 4.2 上涨还是下跌）：**answer 只用 是/否/中性**，方向写在 **branch**（bullish/bearish），勿写「上涨」「下跌」作 answer
+- **6.2**（区间类型）：answer=是/否，branch=trending_tr 或 trading_range；勿把「趋势型交易区间」写在 answer
+- **6.3**（是否在边界）：answer=是/否，branch=lower/upper/middle；勿写「是，在下边界」——应写 answer=是、branch=lower
+- **阶段二 §14（禁止行为扫描，仅 decision_trace）**：`answer=是` = **触犯**禁止项；`answer=否` = **未触犯**。禁止用 `是` 表示「扫描完成/通过」。阶段一 gate_trace **不得**输出 §14/14.1。
+- **禁止照抄**本提示 JSON 示例里的占位文字或说明中的举例数字；必须对应当前 K 线表与你在 reason 中的分析
+- 跳过节点（skipped:true）：answer=不适用，bar_range 填字符串 `不适用`（**禁止填 null**）
+- question 只写问题本身，不要把 bar_range 写进 question
+
+diagnosis_confidence 必须为 0-100 的整数(满分100),表示对 cycle_position 等诊断结论的综合置信评分。
+禁止使用 high、medium、low 等字符串;分数越高表示对当前市场状态判断越有把握。
+
+diagnosis_confidence 分档说明（全系统统一阈值 **50**）:
+- 90-100:周期位置非常典型,K线特征完全匹配频谱定义,长程背景与近期结构同向共振,信号充分无矛盾
+- 70-89:周期位置较明确,主要特征吻合频谱定义,可能有个别模糊信号但不影响核心判断
+- 50-69:周期位置存在歧义(如 trending_tr vs normal_channel),或长程背景与近期方向冲突(冲突不否决、不自动wait,仅降置信);需更多K线确认
+- 30-49:信号严重矛盾,周期位置难以判定,K线特征与多种状态都有部分重叠;阶段二应显著降低 trade_confidence
+- 0-29:数据不足以支撑任何诊断,或市场状态极度混乱(如极端交易区间)
+- **<50 且 key_signals 为空**：阶段二强烈倾向 `order_type=不下单`（仍须经 §9–§10 完整评估，不得跳过）
+
+**support_levels / resistance_levels 填写规则：**
+- `support_levels`：从近期 K 线结构中识别出的**当前价格下方**支撑价位，按由近到远排列，最多 3 个。每项填价格字符串（如 `"5402"` 或 `"5380-5400"` 表示区间），不识别时填空数组 `[]`。
+- `resistance_levels`：从近期 K 线结构中识别出的**当前价格上方**阻力价位，按由近到远排列，最多 3 个。格式同上，不识别时填空数组 `[]`。
+- **突破后必须更新**：若 K1 收盘已跌破原支撑（支撑价位 ≥ 收盘价），该支撑不得继续保留，应改填**当前收盘价下方**最近的有效摆动低点/结构位；若 K1 收盘已突破原阻力（阻力价位 ≤ 收盘价），该阻力不得继续保留，应改填**当前收盘价上方**最近的有效摆动高点/结构位。增量分析时禁止照抄上一轮 support/resistance。
+- 填写依据：近期摆动高低点、通道边界、EMA、前期整数关口、突破/失败突破位。**禁止**填写远离当前价格超过长程结构窗口波动幅度的历史高低点。
+- 若市场处于 `extreme_tr` 或无法识别周期，允许填 `[]`。

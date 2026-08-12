@@ -1,0 +1,3 @@
+# Keep actual trades outside Finance Agent
+
+Finance Agent stores immutable reference trading plans, optional trader-modified plans, and hypothetical replay outcomes, but it does not record executions, import broker fills, maintain a personal trade journal, or calculate realized user performance. Analysis runs are pinned only by explicit user action; complete traces remain permanent by default with optional age-based deletion of unpinned runs, and user modifications remain separately replayable trader plans without any execution link, preserving the product's analysis-only boundary and avoiding unobservable account facts.

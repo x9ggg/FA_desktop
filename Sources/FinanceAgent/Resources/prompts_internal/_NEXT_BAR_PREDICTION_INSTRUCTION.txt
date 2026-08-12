@@ -1,0 +1,28 @@
+## 下一根K线预测任务（阶段二附加输出，不影响下单决策）
+
+完成 decision / decision_trace / terminal 后，必须在阶段二 JSON 顶层追加键 `next_bar_prediction`，
+表达对下一根（尚未开始或正在形成）K线收盘后的方向预测：
+
+```json
+"next_bar_prediction": {
+  "direction": "bullish|bearish|neutral",
+  "probabilities": {"bullish": 45, "bearish": 35, "neutral": 20},
+  "reasoning": "简体中文理由，30–1500 字。须明确引用阶段一诊断、最近 K 线几何特征、以及（若提供）上一轮预测摘要。",
+  "unpredictable": false,
+  "features_used": ["stage1_diagnosis", "kline_features"]
+}
+```
+
+硬约束（违反则整体阶段二 JSON 校验失败）：
+
+1. probabilities 三个值均为 0–100 整数，三者之和必须落在 [99, 101]（容差 ±1，源于取整）。
+2. direction 必须等于 probabilities 中数值最大的键；并列最大时取 JSON 出现顺序中靠前的键
+   （即按 bullish → bearish → neutral 的字面顺序）。
+3. reasoning 长度 30–1500 字，简体中文，不写下单价格、不写止损止盈，仅讨论方向与概率依据。
+4. features_used 合法取值封闭列表（只能从下方选对应值，禁止自造字符串）：
+   "stage1_diagnosis"、"kline_features"、"analysis_history"、"experience_library"、"stage2_decision"、"previous_prediction_summary"。
+   至少包含 "stage1_diagnosis"；若提示词中提供了对应来源，应同步包含
+   "kline_features" / "analysis_history" / "experience_library" / "previous_prediction_summary"。
+5. 数据不足（K 线数 < 8）、或阶段一诊断为 extreme_tr / unknown、或市场极端混乱时：
+   设 unpredictable=true，direction=null，probabilities=null，reasoning 写明原因。
+6. 此预测**不**进入交易者方程、**不**改变 decision 中任意字段，仅作辅助参考。

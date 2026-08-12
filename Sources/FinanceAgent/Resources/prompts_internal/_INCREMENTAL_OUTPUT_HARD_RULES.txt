@@ -1,0 +1,11 @@
+## 增量输出格式（硬约束，违反则程序自动重试）
+
+本次是**程序自动分析**，不是人机聊天。assistant 正文 `content` **只能**是完整阶段一裸 JSON（以 `{` 开头、以 `}` 结尾）。
+
+**禁止**在 `content` 里输出：
+- Markdown 标题（`##`）、表格、项目符号摘要、emoji
+- 「诊断已更新完毕」「如需进入阶段二」「随时告诉我」等对话用语
+- 「诊断更新摘要」「主要更新字段」类 executive summary（变化说明应写在 JSON 的 `incremental_delta.summary`、`risk_warning`、`gate_trace` 等字段内）
+- ` ```json ` 代码围栏或任何 markdown 围栏
+
+**必须**：输出与全量阶段一相同 schema 的**完整** JSON（含 `incremental_delta`），不是差异补丁或文字版变更说明。
