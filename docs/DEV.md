@@ -2,7 +2,8 @@
 
 面向要读代码、改代码、做二次开发的人。产品怎么用、界面每个控件什么意思、术语解释，见
 [`../README.md`](../README.md)；领域术语、业务约束与架构决策见
-[`../CONTEXT.md`](../CONTEXT.md) 和 [`adr/`](adr/)。
+[`../CONTEXT.md`](../CONTEXT.md) 和 [`adr/`](adr/)；二期范围与提示词冻结纪律见
+[`PHASE2.md`](PHASE2.md)。
 
 ---
 
@@ -309,15 +310,22 @@ swift run FinanceAgent --selftest    # 23 项核心逻辑自检，不联网，�
 
 ---
 
-## 十、二期待办的技术切入点
+## 十、二期方案
 
-| 待办 | 切入点 |
+**完整方案见 [`PHASE2.md`](PHASE2.md)** —— 范围、执行顺序、各项验收标准与冻结纪律都在那里。
+
+本节原先列的五项待办，是在校准 / 回放体系建立**之前**写下的构想，其中两项与现有 ADR 冲突，已在二期评审中重新裁定：
+
+| 原待办 | 裁定 |
 |---|---|
-| 增量分析 | 锚点 = 上轮 K1 的 `ts_open`，新增棒 = `ts_open > 锚点`；锚点滑出窗口则回退全量。需要 `Records/` 侧的历史查找 + `PromptAssembler` 的 4 消息增量模式（复用上轮 user 原文，只替换市场特征块） |
-| 演示模式 | 读 `records/pending/*.json` 回放，走现有 `AnalysisDisplay` 解析即可，不用碰 AI 层 |
-| 飞书 / PushPlus 推送 | 挂在 `WorkbenchViewModel` 完成扇出里"有下单机会"分支，与提示音同级 |
-| 经验库注入 | `Resources` 外的 `experience/{cycle}/…` 目录读取 + `PromptAssembler` 的阶段二上下文追加 |
-| 决策树路径动画 | `DecisionGraphView` 已有完整节点几何，沿节点中心 `scrollTo` 逐点推进即可 |
+| 增量分析 | **砍掉**。只在 DeepSeek 上有收益（`supportsKvPrefixChain` 唯一为真），其余服务商要携带上轮 user 原文，反而更贵；`seq` 重编号会撞上不变量 1（newest-first），属"不会崩、只会静默算错"那一类 |
+| 经验库注入 | **砍掉**。`PromptBundleIdentity` 对全部提示词字节做哈希并进入 `StrategyVersion`：注入经验库要么让 Calibration Cohort 反复重置（n 归零），要么静默混池违反 ADR-0018 —— 两条路都摧毁校准能力。若仍想要"经验积累"，应做成只给人看、不进 prompt 的形态 |
+| 决策树路径动画 | **砍掉**。零用户价值，且会给 577 行的 `DecisionGraphView.swift` 增加永久维护负担 |
+| 演示模式 | 保留。内置 fixture + 可回放自己的记录；fixture 需等样本积累到 n ≥ 20 才有说服力 |
+| 飞书 / PushPlus 推送 | 改为 **macOS 本地通知**（`UNUserNotificationCenter`），默认开启。零外发、零配置、零凭据、零第三方依赖；挂在 `WorkbenchViewModel` 完成扇出里，与提示音同级。走 `ImmediateOpportunityNotice` 语义，**不携带具体价位** —— 该类型的定义本身就要求交易者重新核对当前价格 |
+| （新增） | **第 0 项：Plan Replay 胜率聚合器**（`Preliminary Replay Win Rate`）。规格见 GitHub issue #1 |
+
+⚠️ **改提示词之前先读 [`PHASE2.md`](PHASE2.md) §三**：样本积累窗口内改动任何提示词文件、模型、stance，或 `stage1InjectPatternBriefs` / `stage2LoadFullStrategyLibrary` / `enableNextBarPrediction` 三个开关，都会开启新的 Calibration Cohort 并把 n 归零。
 
 ---
 
