@@ -15,8 +15,10 @@ jobs:
     name: Docs, Build, Test, Selftest
     runs-on: macos-latest
     steps:
+      # v5 runs on Node 24; v4 targets the deprecated Node 20 and is force-upgraded
+      # by the runner today, but that fallback will eventually be removed.
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # Zero third-party deps; fails with file:line. Run before build for fast fail.
       - name: Check docs
