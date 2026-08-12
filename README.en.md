@@ -72,4 +72,4 @@ Full UI walkthrough, settings, provider trust tiers, and troubleshooting live in
 
 ## License
 
-Released under **AGPL-3.0** — see [`LICENSE`](LICENSE). For learning and research only; not investment advice.
+Released under **GPL-3.0** — see [`LICENSE`](LICENSE). For learning and research only; not investment advice.

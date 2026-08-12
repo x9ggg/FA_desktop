@@ -144,7 +144,7 @@ swift build  →  swift test  →  swift run FinanceAgent --selftest
 
 ### 阶段 1 · 换 GPL-3.0
 
-AGPL 的网络条款对纯本地桌面 app 基本失效,却要付出强传染性劝退贡献者的代价。趁仓库只有 1 个 commit、0 个外部贡献者时更换——有了贡献者之后需要每人同意。
+此前强 copyleft（含网络服务传染条款）对纯本地桌面 app 基本失效,却要付出强传染性劝退贡献者的代价。趁仓库只有 1 个 commit、0 个外部贡献者时更换为 GPL-3.0——有了贡献者之后需要每人同意。
 
 三处引用:
 

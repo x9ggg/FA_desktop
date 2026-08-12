@@ -37,7 +37,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>AGPL-3.0 · 分析仅供参考，不构成投资建议</string>
+  <key>NSHumanReadableCopyright</key><string>GPL-3.0 · 分析仅供参考，不构成投资建议</string>
 </dict>
 </plist>
 PLIST
