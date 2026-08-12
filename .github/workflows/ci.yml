@@ -1,4 +1,4 @@
-# Serial CI gate: build → test → offline selftest.
+# Serial CI gate: docs → build → test → offline selftest.
 # Must stay single-job / no matrix: concurrent SwiftPM builds share .build and
 # can drop DerivedSources/resource_bundle_accessor.swift ("missing inputs").
 name: CI
@@ -12,11 +12,15 @@ on:
 
 jobs:
   build-test-selftest:
-    name: Build, Test, Selftest
+    name: Docs, Build, Test, Selftest
     runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Zero third-party deps; fails with file:line. Run before build for fast fail.
+      - name: Check docs
+        run: ./Scripts/check_docs.sh
 
       - name: Build
         run: swift build
