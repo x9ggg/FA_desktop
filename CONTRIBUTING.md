@@ -73,7 +73,7 @@ swift test
 
 ## 提 Issue
 
-Issues 在 GitHub 上跟踪（仓库：`nineofoursyrup/FA_desktop`）。请优先使用 **Issue 模板** 新建。
+Issues 在 GitHub 上跟踪（仓库：`x9ggg/FA_desktop`）。请优先使用 **Issue 模板** 新建。
 
 模板会自动打上 `needs-triage`，进入维护者分流流程。本仓库只使用以下五个规范标签（见 [`docs/agents/triage-labels.md`](docs/agents/triage-labels.md)），**请勿自造标签名**：
 

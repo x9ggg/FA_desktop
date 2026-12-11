@@ -14,7 +14,7 @@
 
 请优先使用 GitHub 的 **私密漏洞报告**（Private vulnerability reporting / Security Advisories）：
 
-1. 打开仓库的 [Security 页面](https://github.com/nineofoursyrup/FA_desktop/security)
+1. 打开仓库的 [Security 页面](https://github.com/x9ggg/FA_desktop/security)
 2. 选择 **Report a vulnerability**（或 Advisories 中的对应入口）
 3. 描述影响、复现步骤与建议修复方向（如有）
 
