@@ -63,7 +63,7 @@ struct SimpleMarketFeatures: Sendable {
 
 enum MarketFeatures {
     static let sectionPrefix = "## 程序结构辅助特征"
-    private static let defaultLookback = 40
+    static let defaultLookback = 40
     private static let recentBreakoutMaxSeq = 12
     private static let maxBreakoutEvents = 6
     private static let eventPriority: [String: Int] = ["failed": 0, "breakout": 1, "test": 2]
@@ -426,15 +426,15 @@ enum MarketFeatures {
         let lows = swings.filter { $0.kind == "low" }
         if highs.isEmpty && lows.isEmpty { return (nil, nil) }
 
-        let useHigh = !highs.isEmpty && (lows.isEmpty || highs.last!.seq >= lows.last!.seq)
+        let useHigh = !highs.isEmpty && (lows.isEmpty || highs[0].seq <= lows[0].seq)
         let depth: Double
         let pivotSeq: Int
         if useHigh {
-            depth = max(0.0, highs.last!.price - close)
-            pivotSeq = highs.last!.seq
+            depth = max(0.0, highs[0].price - close)
+            pivotSeq = highs[0].seq
         } else {
-            depth = max(0.0, close - lows.last!.price)
-            pivotSeq = lows.last!.seq
+            depth = max(0.0, close - lows[0].price)
+            pivotSeq = lows[0].seq
         }
         return (round3(depth / atr), max(0, pivotSeq - 1))
     }

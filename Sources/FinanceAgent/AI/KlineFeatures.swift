@@ -51,13 +51,14 @@ enum KlineFeatures {
 
     /// 渲染几何特征表，列顺序与格式保持稳定。
     static func renderKlineFeatureTable(_ frame: KlineFrame, limit: Int? = nil) -> String {
-        let shown = limit ?? frame.bars.count
+        let features = computeKlineGeometryFeatures(frame, limit: limit)
+        let shown = features.count
         var lines = [
             "（几何特征：最近 \(shown) 根已收盘 K 线；「类型」= 单字段 bar_type，优先级 inside/outside > doji/trend/flat/other；多棒形态已用完整窗口计算）",
             "序号 | 类型          | 实体比 | 上影比 | 下影比 | 收盘位置 | Range/ATR | EMA关系 | 与前棒重叠 | ii/iii | ioi | 微双 | 缺口 | EMA缺口数 | 近5突破 | 后续",
             "-----+---------------+--------+--------+--------+----------+-----------+---------+------------+--------+-----+------+-------+-----------+---------+------",
         ]
-        for f in computeKlineGeometryFeatures(frame, limit: limit) {
+        for f in features {
             let row = pad("\(f.seq)", 4) + " | "
                 + pad(f.barType, 13) + " | "
                 + pad(fmtFeature(f.bodyRatio), 6) + " | "

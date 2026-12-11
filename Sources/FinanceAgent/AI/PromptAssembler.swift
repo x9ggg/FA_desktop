@@ -65,7 +65,7 @@ final class PromptAssembler: @unchecked Sendable {
         let stage1Context = stage1Parts.filter { !$0.isEmpty }.joined(separator: "\n\n---\n\n")
 
         let klineTable = KlineTableRenderer.renderKlineTable(frame)
-        let featureTable = KlineFeatures.renderKlineFeatureTable(frame)
+        let featureTable = KlineFeatures.renderKlineFeatureTable(frame, limit: MarketFeatures.defaultLookback)
         let simpleFeaturesBlock = MarketFeatures.renderSimpleMarketFeatures(
             MarketFeatures.computeSimpleMarketFeatures(frame)
         )
@@ -187,7 +187,7 @@ final class PromptAssembler: @unchecked Sendable {
             if !breakoutTickHint.isEmpty { klineBlock += "\(breakoutTickHint)\n\n" }
         } else {
             let klineTable = KlineTableRenderer.renderKlineTable(frame)
-            let featureTable = KlineFeatures.renderKlineFeatureTable(frame)
+            let featureTable = KlineFeatures.renderKlineFeatureTable(frame, limit: MarketFeatures.defaultLookback)
             klineBlock += "## K线数据(共\(nBars)根，含阳阴列；各节点 bar_range 由你据实填写)\n\n"
             klineBlock += "\(klineTable)\n\n"
             klineBlock += "## K线几何特征(程序预计算，仅作逐棒客观辅助；不得替代交易者方程；"
