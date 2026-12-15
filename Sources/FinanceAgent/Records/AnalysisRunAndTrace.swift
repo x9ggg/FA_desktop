@@ -212,17 +212,11 @@ enum AnalysisTraceEncoding {
     }
 
     static func iso8601UTC(_ date: Date) -> String {
-        ISO8601DateFormatter.analysisTrace.string(from: date)
-    }
-}
-
-private extension ISO8601DateFormatter {
-    static let analysisTrace: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         f.timeZone = TimeZone(secondsFromGMT: 0)
-        return f
-    }()
+        return f.string(from: date)
+    }
 }
 
 // MARK: - Analysis Trace document builder

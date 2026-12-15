@@ -3,16 +3,16 @@ import Foundation
 /// 分析记录落盘（records/pending）。
 /// 文件名 {yyyy-MM-dd_HH-mm-ss}_{symbol}_{tf}.json（使用 mm 表示分钟）。
 /// 写盘前整体文本过 MaskSecret.sanitize；磁盘错误只 print 不抛。
-final class PendingWriter: @unchecked Sendable {
+final class PendingWriter: Sendable {
     private let pendingDir: URL
     private let apiKey: String
 
-    private static let tsFormatter: DateFormatter = {
+    private static func makeTimestampFormatter() -> DateFormatter {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd_HH-mm-ss"  // 真分钟（mm），避免月份字段混淆
         f.locale = Locale(identifier: "en_US_POSIX")
         return f
-    }()
+    }
 
     init(pendingDir: URL = AppPaths.recordsPendingDir, apiKey: String = "") {
         self.pendingDir = pendingDir
@@ -71,7 +71,7 @@ final class PendingWriter: @unchecked Sendable {
         let ms = record["meta"]["timestamp_local_ms"].doubleValue ?? Date().timeIntervalSince1970 * 1000
         let symbol = record["meta"]["symbol"].stringValue ?? "UNKNOWN"
         let timeframe = record["meta"]["timeframe"].stringValue ?? "tf"
-        let ts = tsFormatter.string(from: Date(timeIntervalSince1970: ms / 1000))
+        let ts = makeTimestampFormatter().string(from: Date(timeIntervalSince1970: ms / 1000))
         return "\(ts)_\(symbol)_\(timeframe)"
     }
 

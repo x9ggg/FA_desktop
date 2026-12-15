@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// AI 层对外契约。UI/ViewModel 只依赖这些类型。
 
@@ -90,14 +91,12 @@ struct AnalysisOutcome: Sendable {
     var referencePlan: ReferenceTradingPlan?
 }
 
-final class CancelToken: @unchecked Sendable {
-    private let lock = NSLock()
-    private var _cancelled = false
+final class CancelToken: Sendable {
+    private let cancelled = OSAllocatedUnfairLock(initialState: false)
     var isCancelled: Bool {
-        lock.lock(); defer { lock.unlock() }
-        return _cancelled
+        cancelled.withLock { $0 }
     }
     func cancel() {
-        lock.lock(); _cancelled = true; lock.unlock()
+        cancelled.withLock { $0 = true }
     }
 }

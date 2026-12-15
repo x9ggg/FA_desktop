@@ -1,12 +1,12 @@
 import Foundation
+import os
 
 /// 统一加载策略提示词（Resources/prompts）与内部提取常量（Resources/prompts_internal）。
 /// 带进程级缓存；找不到文件时返回 "[ERROR: could not load X]"，不崩溃。
-final class PromptLibrary: @unchecked Sendable {
+final class PromptLibrary: Sendable {
     static let shared = PromptLibrary()
 
-    private let lock = NSLock()
-    private var cache: [String: String] = [:]
+    private let cache = OSAllocatedUnfairLock<[String: String]>(initialState: [:])
 
     private init() {}
 
@@ -22,23 +22,21 @@ final class PromptLibrary: @unchecked Sendable {
 
     private func load(subdirectory: String, filename: String) -> String {
         let key = "\(subdirectory)/\(filename)"
-        lock.lock()
-        if let cached = cache[key] {
-            lock.unlock()
+        if let cached = cache.withLock({ $0[key] }) {
             return cached
         }
-        lock.unlock()
 
-        var content = "[ERROR: could not load \(filename)]"
-        if let base = FinanceAgentResourceBundle.current.resourceURL {
-            let url = base.appendingPathComponent(subdirectory).appendingPathComponent(filename)
-            if let text = try? String(contentsOf: url, encoding: .utf8) {
-                content = text
-            }
+        let content: String
+        if let base = FinanceAgentResourceBundle.current.resourceURL,
+           let text = try? String(
+               contentsOf: base.appendingPathComponent(subdirectory).appendingPathComponent(filename),
+               encoding: .utf8
+           ) {
+            content = text
+        } else {
+            content = "[ERROR: could not load \(filename)]"
         }
-        lock.lock()
-        cache[key] = content
-        lock.unlock()
+        cache.withLock { $0[key] = content }
         return content
     }
 }

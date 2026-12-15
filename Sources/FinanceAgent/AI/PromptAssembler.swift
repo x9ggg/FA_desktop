@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// 聊天消息（OpenAI 兼容）。
 struct ChatMessage: Sendable, Equatable {
@@ -16,28 +17,27 @@ func supportsKvPrefixChain(_ provider: ProviderSettings) -> Bool {
 }
 
 /// Stage1/Stage2 消息组装（全量模式）。
-final class PromptAssembler: @unchecked Sendable {
+final class PromptAssembler: Sendable {
     private let lib = PromptLibrary.shared
-    private let lock = NSLock()
-    private var cachedSystemPrompt: String?
+    private let cachedSystemPrompt = OSAllocatedUnfairLock<String?>(initialState: nil)
 
     // MARK: - 共享 system（Stage1/2 逐字节相同，前缀缓存关键）
 
     func sharedSystemPrompt() -> String {
-        lock.lock()
-        defer { lock.unlock() }
-        if let cached = cachedSystemPrompt { return cached }
-        let parts = [
-            lib.internalText("_LANGUAGE_ZH_RULE"),
-            lib.internalText("_FINANCE_TERMINOLOGY_ZH"),
-            lib.internalText("_NO_TOOLS_RULE"),
-            lib.internalText("_THINKING_CONTENT_OUTPUT_RULE"),
-            lib.strategyText("提示词大纲_人设与思维方式.txt"),
-            lib.strategyText("二元决策.txt"),
-        ]
-        let built = parts.filter { !$0.isEmpty }.joined(separator: "\n\n---\n\n")
-        cachedSystemPrompt = built
-        return built
+        cachedSystemPrompt.withLock { cached in
+            if let cached { return cached }
+            let parts = [
+                lib.internalText("_LANGUAGE_ZH_RULE"),
+                lib.internalText("_FINANCE_TERMINOLOGY_ZH"),
+                lib.internalText("_NO_TOOLS_RULE"),
+                lib.internalText("_THINKING_CONTENT_OUTPUT_RULE"),
+                lib.strategyText("提示词大纲_人设与思维方式.txt"),
+                lib.strategyText("二元决策.txt"),
+            ]
+            let built = parts.filter { !$0.isEmpty }.joined(separator: "\n\n---\n\n")
+            cached = built
+            return built
+        }
     }
 
     // MARK: - Stage 1

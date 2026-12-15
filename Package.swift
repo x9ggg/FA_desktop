@@ -16,19 +16,28 @@ let package = Package(
                 .copy("Resources/prompts"),
                 .copy("Resources/prompts_internal"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+                .enableExperimentalFeature("StrictConcurrency"),
+            ]
         ),
         .executableTarget(
             name: "FinanceAgent",
             dependencies: ["FinanceAgentCore"],
             path: "Sources/FinanceAgentApp",
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+                .enableExperimentalFeature("StrictConcurrency"),
+            ]
         ),
         .testTarget(
             name: "FinanceAgentTests",
             dependencies: ["FinanceAgentCore"],
             path: "Tests/FinanceAgentTests",
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+                .enableExperimentalFeature("StrictConcurrency"),
+            ]
         ),
     ]
 )

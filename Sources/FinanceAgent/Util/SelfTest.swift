@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 struct CoreTests {
     // MARK: - 指标
@@ -425,10 +426,10 @@ struct CoreTests {
     }
 }
 
-private var failures = 0
+private let failures = OSAllocatedUnfairLock(initialState: 0)
 private func check(_ cond: Bool, _ loc: String = #function, line: Int = #line) {
     if !cond {
-        failures += 1
+        failures.withLock { $0 += 1 }
         print("FAIL: \(loc) line \(line)")
     }
 }
@@ -458,5 +459,6 @@ func runSelfTests() {
     t.testPriceFormatting()
     t.testUsageIsSnapshotNotDelta()
     t.testMaskSecretSanitize()
-    if failures == 0 { print("ALL TESTS PASSED (23)") } else { print("\(failures) FAILURES"); exit(1) }
+    let totalFailures = failures.withLock { $0 }
+    if totalFailures == 0 { print("ALL TESTS PASSED (23)") } else { print("\(totalFailures) FAILURES"); exit(1) }
 }

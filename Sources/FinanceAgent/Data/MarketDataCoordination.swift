@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// User-visible connectivity failure (never carries Provider Credential secrets).
 struct ProviderConnectivityError: Error, LocalizedError, Equatable, Sendable {
@@ -453,23 +454,20 @@ enum ReplayLowerTimeframeEvidenceError: Error, LocalizedError, Equatable {
 
 /// Thread-safe timeframe override for `FakeMarketDataSource.supportedTimeframes()` (nonisolated).
 enum FakeTimeframeSupportRegistry {
-    private static let lock = NSLock()
-    private static var map: [String: [String]] = [:]
+    private static let map = OSAllocatedUnfairLock<[String: [String]]>(initialState: [:])
 
     static func set(providerID: String, timeframes: [String]?) {
-        lock.lock()
-        defer { lock.unlock() }
-        if let timeframes {
-            map[providerID] = timeframes
-        } else {
-            map.removeValue(forKey: providerID)
+        map.withLock { storage in
+            if let timeframes {
+                storage[providerID] = timeframes
+            } else {
+                storage.removeValue(forKey: providerID)
+            }
         }
     }
 
     static func get(providerID: String) -> [String]? {
-        lock.lock()
-        defer { lock.unlock() }
-        return map[providerID]
+        map.withLock { $0[providerID] }
     }
 }
 

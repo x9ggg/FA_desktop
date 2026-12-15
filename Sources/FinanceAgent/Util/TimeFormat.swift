@@ -5,18 +5,7 @@ import Foundation
 enum TimeFormat {
     // MARK: - Formatters
 
-    private static let utcFull: DateFormatter = {
-        makeFormatter(timeZone: TimeZone(identifier: "UTC")!, format: "yyyy-MM-dd HH:mm:ss")
-    }()
-    private static let utcShort: DateFormatter = {
-        makeFormatter(timeZone: TimeZone(identifier: "UTC")!, format: "yyyy-MM-dd HH:mm")
-    }()
-    private static let utcTimeOnly: DateFormatter = {
-        makeFormatter(timeZone: TimeZone(identifier: "UTC")!, format: "HH:mm:ss")
-    }()
-
-    private static let formatterCacheLock = NSLock()
-    private static var exchangeFormatterCache: [String: DateFormatter] = [:]
+    private static let utcTimeZone = TimeZone(identifier: "UTC")!
 
     private static func makeFormatter(timeZone: TimeZone, format: String) -> DateFormatter {
         let f = DateFormatter()
@@ -27,14 +16,8 @@ enum TimeFormat {
     }
 
     private static func exchangeFormatter(ianaTimeZone: String, format: String) -> DateFormatter {
-        let key = "\(ianaTimeZone)|\(format)"
-        formatterCacheLock.lock()
-        defer { formatterCacheLock.unlock() }
-        if let cached = exchangeFormatterCache[key] { return cached }
-        let tz = TimeZone(identifier: ianaTimeZone) ?? TimeZone(identifier: "UTC")!
-        let f = makeFormatter(timeZone: tz, format: format)
-        exchangeFormatterCache[key] = f
-        return f
+        let tz = TimeZone(identifier: ianaTimeZone) ?? utcTimeZone
+        return makeFormatter(timeZone: tz, format: format)
     }
 
     // MARK: - Canonical identity helpers
@@ -53,12 +36,12 @@ enum TimeFormat {
 
     /// Render epoch ms as UTC wall clock (no local offset). Prefer exchange display for charts.
     static func epochForDisplay(_ ms: Double, short useShort: Bool = false) -> String {
-        let d = dateFromEpochMs(ms)
-        return (useShort ? utcShort : utcFull).string(from: d)
+        let format = useShort ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd HH:mm:ss"
+        return makeFormatter(timeZone: utcTimeZone, format: format).string(from: dateFromEpochMs(ms))
     }
 
     static func epochTimeOnly(_ ms: Double) -> String {
-        utcTimeOnly.string(from: dateFromEpochMs(ms))
+        makeFormatter(timeZone: utcTimeZone, format: "HH:mm:ss").string(from: dateFromEpochMs(ms))
     }
 
     // MARK: - Market Display Time (exchange-local + IANA label)

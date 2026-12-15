@@ -3,17 +3,17 @@ import Foundation
 /// Writes human-readable Analysis Trace Files (ADR-0024).
 /// No application-level encryption; secrets are redacted before write (ADR-0011).
 /// Historical files are never rewritten in place (ADR-0025): each run uses a unique path.
-final class AnalysisTraceWriter: @unchecked Sendable {
+final class AnalysisTraceWriter: Sendable {
     private let directory: URL
     private let secrets: [String]
 
-    private static let tsFormatter: DateFormatter = {
+    private static func makeTimestampFormatter() -> DateFormatter {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd_HH-mm-ss"
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone.current
         return f
-    }()
+    }
 
     init(directory: URL = AppPaths.recordsPendingDir, secrets: [String] = []) {
         self.directory = directory
@@ -35,7 +35,7 @@ final class AnalysisTraceWriter: @unchecked Sendable {
 
     /// Basename includes run id so two runs in the same second never overwrite each other.
     static func basename(for run: AnalysisRun) -> String {
-        let ts = tsFormatter.string(from: run.startedAtUTC)
+        let ts = makeTimestampFormatter().string(from: run.startedAtUTC)
         let symbol = run.snapshot.series.instrument.sourceSymbol
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")

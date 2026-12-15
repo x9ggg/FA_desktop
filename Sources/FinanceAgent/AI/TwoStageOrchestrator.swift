@@ -2,7 +2,7 @@ import Foundation
 
 /// 两阶段分析编排：每次提交创建一个不可变 Analysis Run 与完整 Analysis Trace。
 /// Live Reasoning Stream 仅透传提供方实际返回的推理内容，从不伪造（ADR-0004）。
-final class TwoStageOrchestrator: @unchecked Sendable {
+final class TwoStageOrchestrator: Sendable {
     private let assembler = PromptAssembler()
     private let client: any LLMStreamingClient
     /// Destination for Analysis Trace Files (injectable for offline tests).
